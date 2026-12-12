@@ -268,7 +268,7 @@ let SAVE_PEAK_LIMIT=300*1024*1024;
 function cleanName(n,max,fb){let t=String(n==null?'':n).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g,' ').replace(/\s+/g,' ').trim();t=Array.from(t).slice(0,max).join('').trim();return t||fb}
 function scenePeakBytes(){let nums=0;for(const o of objs){const v=o===curObj?V:o.V,f=o===curObj?F:o.F,l=(o===curObj?layers:o.layers).length;nums+=v*11+f*3+l*v*3;if(o.mr)nums+=o.mr.N[o.mr.N.length-1]*4}return nums*30}
 function peakMB(b){return Math.round(b/1048576)}
-const MAX_OBJECTS=24,MAX_POINTS=450000,MAX_WEIGHT=900000;
+const MAX_OBJECTS=24,MAX_POINTS=450000,MAX_WEIGHT=900000,DYN_MAX=180000;
 function scenePoints(){return objs.reduce((n,o)=>n+(o===curObj?V:o.V),0)}
 function sceneWeight(){return objs.reduce((n,o)=>n+(o===curObj?V:o.V)*(1+(o===curObj?layers:o.layers).length*.35),0)}
 function roomFor(n,l=0){if(objs.length>=MAX_OBJECTS){toast('Max 24 objects');return false}if(scenePoints()+n>MAX_POINTS||sceneWeight()+n*(1+l*.35)>MAX_WEIGHT){toast('Scene budget reached. Reduce detail, bake layers or delete objects');return false}return true}
@@ -400,7 +400,7 @@ function updateNormals(list,n){
 // ---------- undo ----------
 let undoS=[],redoS=[],stampArr,slot,strokeId=0,cur=null,dirty=true;
 let histBytes=0,redoBytes=0;const HIST_MAX=64,HIST_BYTES=160*1024*1024;
-let topoSession=null,dynDabs=0,dynRegions=[];
+let topoSession=null,dynDabs=0,dynRegions=[],fsBuf=null,vstamp=null,fsGen=0,dynEvery=4,dynCostMs=0;
 function rawStroke(){strokeId++;cur={idx:[],pos:[],col:[],msk:[],nrm:[],layer:activeLayer,obj:curObj}}
 function beginStroke(){if(S.dyn&&['draw','clay','inflate','crease','pinch','scrape','flatten','smooth','layer','alpha'].includes(S.tool)){topoSession=meshSnapshot();dynDabs=0;dynRegions=[]}rawStroke()}
 function backup(i){ if(stampArr[i]===strokeId)return; stampArr[i]=strokeId;slot[i]=cur.idx.length;cur.idx.push(i);
@@ -485,7 +485,8 @@ function spatialAdopt(oldV){
  spatialPos=pos;spatialV=V;
 }
 function refineLocal(P,R,sym,reg){
- if(V>=180000||scenePoints()>=MAX_POINTS){dynStop();return}
+ const _t0=performance.now();
+ if(V>=DYN_MAX||scenePoints()>=MAX_POINTS){dynStop();return}
  const pxTarget=pxWorld(hit.t)*S.detail;
  const {cand,sum,verts}=regionEdges(P,R,sym);
  if(!cand.length)return;
@@ -495,22 +496,87 @@ function refineLocal(P,R,sym,reg){
  const target=Math.max(pxTarget,localMean*.85),lim=target*target;
  if(reg){reg.local=localMean;reg.target=target}
  const picked=[];
- for(const e of cand){if(e.len*e.len>lim&&picked.length<1800&&V+picked.length<180000&&scenePoints()+picked.length<MAX_POINTS)picked.push(e)}
+ for(const e of cand){if(e.len*e.len>lim&&picked.length<1800&&V+picked.length<DYN_MAX&&scenePoints()+picked.length<MAX_POINTS)picked.push(e)}
  if(!picked.length)return;
  for(const e of picked)edges.set(key(e.a,e.b),{a:e.a,b:e.b,i:oldV+edges.size});
  if(!edges.size)return;
  const nv=oldV+edges.size;
  const interp=(old,n)=>{const out=new Float32Array(nv*n);out.set(old);for(const e of edges.values())for(let j=0;j<n;j++)out[e.i*n+j]=(old[e.a*n+j]+old[e.b*n+j])/2;return out};
  pos=interp(pos,3);base=interp(base,3);col=interp(col,3);msk=interp(msk,1);{const g=new Float32Array(nv);g.set(grp);for(const e of edges.values())g[e.i]=grp[e.a];grp=g}for(const L of layers)L.d=interp(L.d,3);
- const fs=[];const mid=(a,b)=>edges.get(key(a,b))?.i??-1;
+ const gen=++fsGen;if(!vstamp||vstamp.length<V)vstamp=new Int32Array(V);
+ for(const e of edges.values()){vstamp[e.a]=gen;vstamp[e.b]=gen}
+ if(!fsBuf||fsBuf.length<F*12)fsBuf=new Uint32Array(F*12);
+ const mid=(a,b)=>edges.get(key(a,b))?.i??-1;let o=0;
  for(let f=0;f<F;f++){
-  let a=idx[f*3],b=idx[f*3+1],c=idx[f*3+2],ab=mid(a,b),bc=mid(b,c),ca=mid(c,a);const n=(ab>=0)+(bc>=0)+(ca>=0);
-  if(n===0)fs.push(a,b,c);
-  else if(n===3)fs.push(a,ab,ca,ab,b,bc,ca,bc,c,ab,bc,ca);
-  else if(n===1){if(bc>=0){[a,b,c]=[b,c,a];ab=bc}else if(ca>=0){[a,b,c]=[c,a,b];ab=ca}fs.push(a,ab,c,ab,b,c)}
-  else{if(ab<0){[a,b,c]=[b,c,a];ab=bc;bc=ca}else if(bc<0){[a,b,c]=[c,a,b];bc=ab;ab=ca}fs.push(b,bc,ab,a,ab,c,ab,bc,c)}
+  const i0=f*3,a0=idx[i0],b0=idx[i0+1],c0=idx[i0+2];
+  if(vstamp[a0]!==gen&&vstamp[b0]!==gen&&vstamp[c0]!==gen){fsBuf[o++]=a0;fsBuf[o++]=b0;fsBuf[o++]=c0;continue}
+  let a=a0,b=b0,c=c0,ab=mid(a,b),bc=mid(b,c),ca=mid(c,a);const n=(ab>=0)+(bc>=0)+(ca>=0);
+  if(n===0){fsBuf[o++]=a;fsBuf[o++]=b;fsBuf[o++]=c}
+  else if(n===3){fsBuf[o++]=a;fsBuf[o++]=ab;fsBuf[o++]=ca;fsBuf[o++]=ab;fsBuf[o++]=b;fsBuf[o++]=bc;fsBuf[o++]=ca;fsBuf[o++]=bc;fsBuf[o++]=c;fsBuf[o++]=ab;fsBuf[o++]=bc;fsBuf[o++]=ca}
+  else if(n===1){if(bc>=0){[a,b,c]=[b,c,a];ab=bc}else if(ca>=0){[a,b,c]=[c,a,b];ab=ca}fsBuf[o++]=a;fsBuf[o++]=ab;fsBuf[o++]=c;fsBuf[o++]=ab;fsBuf[o++]=b;fsBuf[o++]=c}
+  else{if(ab<0){[a,b,c]=[b,c,a];ab=bc;bc=ca}else if(bc<0){[a,b,c]=[c,a,b];bc=ab;ab=ca}fsBuf[o++]=b;fsBuf[o++]=bc;fsBuf[o++]=ab;fsBuf[o++]=a;fsBuf[o++]=ab;fsBuf[o++]=c;fsBuf[o++]=ab;fsBuf[o++]=bc;fsBuf[o++]=c}
  }
- idx=Uint32Array.from(fs);V=nv;F=idx.length/3;nor=new Float32Array(V*3);stampArr=new Uint32Array(V);slot=new Int32Array(V);mark=null;dabSel=null;buildTopology();spatialAdopt(oldV);const touched=[];for(let i=oldV;i<V;i++)touched.push(i);for(const v of verts)touched.push(v);updateNormals(Int32Array.from(touched),touched.length);uploadStatic();saveToObj(curObj);updInfo();
+ idx=fsBuf.slice(0,o);V=nv;F=idx.length/3;const oldNor=nor;nor=new Float32Array(V*3);nor.set(oldNor);stampArr=new Uint32Array(V);slot=new Int32Array(V);mark=null;dabSel=null;buildTopology();spatialAdopt(oldV);const touched=[];for(let i=oldV;i<V;i++)touched.push(i);for(const v of verts)touched.push(v);updateNormals(Int32Array.from(touched),touched.length);uploadStatic();saveToObj(curObj);updInfo();dynCostMs=performance.now()-_t0;
+}
+// Collapse the few sliver edges a split can leave inside the brushed regions. Only the region is
+// walked, so this stays cheap on a dense mesh; the global decimation pass is for other tools.
+function collapseSlivers(){
+ if(!dynRegions.length)return 0;
+ const vset=new Uint8Array(V),tmp=[],seen=new Set();
+ for(const r of dynRegions)regionVerts(r.P,r.R,tmp,seen);
+ if(!tmp.length)return 0;
+ for(const v of tmp)vset[v]=1;
+ const adjM=new Map(),facesM=new Map(),edges=new Map();
+ const addE=(p,q)=>{let A=adjM.get(p);if(!A){A=new Set();adjM.set(p,A)}A.add(q);const k=p<q?p*1000000+q:q*1000000+p;let e=edges.get(k);if(e)e.n++;else edges.set(k,{a:p,b:q,n:1,c:(pos[p*3]-pos[q*3])**2+(pos[p*3+1]-pos[q*3+1])**2+(pos[p*3+2]-pos[q*3+2])**2})};
+ for(let f=0;f<F;f++){
+  const a=idx[f*3],b=idx[f*3+1],c=idx[f*3+2];
+  if(!vset[a]||!vset[b]||!vset[c])continue;
+  for(const v of [a,b,c]){let fl=facesM.get(v);if(!fl){fl=[];facesM.set(v,fl)}fl.push(f)}
+  addE(a,b);addE(b,c);addE(c,a);
+ }
+ const cand=[];
+ for(const e of edges.values()){
+  if(e.n!==2)continue;
+  const x=(pos[e.a*3]+pos[e.b*3])/2,y=(pos[e.a*3+1]+pos[e.b*3+1])/2,z=(pos[e.a*3+2]+pos[e.b*3+2])/2;
+  if(!dynRegions.some(r=>r.local&&(x-r.P[0])**2+(y-r.P[1])**2+(z-r.P[2])**2<r.R*r.R&&e.c<(r.local*.35)**2))continue;
+  cand.push(e);
+ }
+ if(!cand.length)return 0;
+ cand.sort((p,q)=>p.c-q.c);
+ const locked=new Uint8Array(V),replace=new Int32Array(V);for(let i=0;i<V;i++)replace[i]=i;
+ let removed=0;
+ for(const e of cand){
+  const a=e.a,b=e.b;if(locked[a]||locked[b]||msk[a]>.2||msk[b]>.2)continue;
+  const A=adjM.get(a),B=adjM.get(b);if(!A||!B)continue;
+  let common=0;for(const n of A)if(B.has(n))common++;if(common!==2)continue;
+  const fa=facesM.get(a)||[],fb=facesM.get(b)||[];
+  const P=[(pos[a*3]+pos[b*3])/2,(pos[a*3+1]+pos[b*3+1])/2,(pos[a*3+2]+pos[b*3+2])/2];let ok=true;
+  for(const f of new Set([...fa,...fb])){const t=[idx[f*3],idx[f*3+1],idx[f*3+2]];if(t.includes(a)&&t.includes(b))continue;const old=t.map(v=>[pos[v*3],pos[v*3+1],pos[v*3+2]]),nw=t.map((v,j)=>v===a||v===b?P:old[j]);const norm=p=>{const u=p[1].map((v,j)=>v-p[0][j]),v=p[2].map((v,j)=>v-p[0][j]);return [u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]]};const n=norm(old),m=norm(nw),dot=n.reduce((v,x,j)=>v+x*m[j],0);if(dot<.2*Math.hypot(...n)*Math.hypot(...m)||Math.hypot(...m)<1e-12){ok=false;break}}
+  if(!ok)continue;
+  replace[b]=a;for(let j=0;j<3;j++){pos[a*3+j]=P[j];base[a*3+j]=(base[a*3+j]+base[b*3+j])/2;for(const L of layers)L.d[a*3+j]=(L.d[a*3+j]+L.d[b*3+j])/2;col[a*3+j]=(col[a*3+j]+col[b*3+j])/2}
+  msk[a]=(msk[a]+msk[b])/2;locked[a]=locked[b]=1;for(const v of A)locked[v]=1;for(const v of B)locked[v]=1;removed+=2;
+ }
+ if(!removed)return 0;
+ const remap=new Int32Array(V);let w=0;for(let i=0;i<V;i++)remap[i]=(replace[i]===i)?w++:-1;
+ const P2=new Float32Array(w*3),B2=new Float32Array(w*3),C2=new Float32Array(w*3),N2=new Float32Array(w*3),M2=new Float32Array(w),G2=new Float32Array(w),LD=layers.map(()=>new Float32Array(w*3));
+ for(let i=0;i<V;i++){const r=remap[i];if(r<0)continue;
+  P2[r*3]=pos[i*3];P2[r*3+1]=pos[i*3+1];P2[r*3+2]=pos[i*3+2];
+  B2[r*3]=base[i*3];B2[r*3+1]=base[i*3+1];B2[r*3+2]=base[i*3+2];
+  C2[r*3]=col[i*3];C2[r*3+1]=col[i*3+1];C2[r*3+2]=col[i*3+2];
+  N2[r*3]=nor[i*3];N2[r*3+1]=nor[i*3+1];N2[r*3+2]=nor[i*3+2];
+  M2[r]=msk[i];G2[r]=grp[i];
+  for(let j=0;j<layers.length;j++){const d=layers[j].d;LD[j][r*3]=d[i*3];LD[j][r*3+1]=d[i*3+1];LD[j][r*3+2]=d[i*3+2]}}
+ const fs2=new Uint32Array(F*3);let o=0;
+ for(let f=0;f<F;f++){
+  const a=remap[replace[idx[f*3]]],b=remap[replace[idx[f*3+1]]],c=remap[replace[idx[f*3+2]]];
+  if(a<0||b<0||c<0||a===b||b===c||a===c)continue;
+  fs2[o++]=a;fs2[o++]=b;fs2[o++]=c}
+ pos=P2;base=B2;col=C2;nor=N2;msk=M2;grp=G2;layers.forEach((L,j)=>L.d=LD[j]);idx=fs2.slice(0,o);V=w;F=idx.length/3;
+ stampArr=new Uint32Array(V);slot=new Int32Array(V);mark=null;dabSel=null;buildTopology();
+ const lst=[];for(const v of tmp){const r=remap[v];if(r>=0)lst.push(r)}
+ updateNormals(Int32Array.from(lst),lst.length);
+ uploadStatic();saveToObj(curObj);updInfo();
+ return removed;
 }
 function reduceDynamic(){
  // The dynamic pass only ever collapses slivers far below the local edge length. Look for one in the
@@ -519,7 +585,7 @@ function reduceDynamic(){
   const {cand,sum}=regionEdges(r.P,r.R,false);
   if(!cand.length)continue;
   const local=sum/cand.length,lim=(local*.35)**2;
-  for(const e of cand){if(e.len*e.len<lim){r.local=local;r.target=Math.max(r.target||0,local);return simplifySelected({dynamic:true})}}
+  for(const e of cand){if(e.len*e.len<lim){r.local=local;r.target=Math.max(r.target||0,local);return collapseSlivers()}}
  }
 }
 $('bDynReduce').onclick=()=>{S.dynReduce=!S.dynReduce;syncUI();saveSettings()};$('bDyn').onclick=()=>{S.dyn=!S.dyn;syncUI();saveSettings()};$('sDetail').oninput=e=>{S.detail=+e.target.value;$('oDetail').textContent=S.detail;saveSettings()};
@@ -971,7 +1037,7 @@ function startStroke(x,y,e){
 }
 function doDab(x,y,e){
  if(!pick(x,y))return;const P=hit.p.slice(),N=hit.n.slice();let R=radiusWorld(hit.t);const pp=penPressure(e);if(S.pressSize&&pp<1)R*=clamp(.35+.65*pressCurve(pp),.3,1.2);const instances=symInstances(P,R);if(topoSession)dynRegions=instances.map(ins=>({P:ins.P.slice(),R,target:pxWorld(hit.t)*S.detail}));
- if(topoSession&&dynDabs++%4===0){if(cur.idx.length)commitDelta(cur.idx,cur.layer,null,cur.pos);rawStroke();for(let k=0;k<instances.length;k++)refineLocal(instances[k].P,R,false,dynRegions[k])}
+ if(topoSession&&dynDabs++%dynEvery===0){dynEvery=clamp(Math.ceil(dynCostMs/10),4,24);if(cur.idx.length)commitDelta(cur.idx,cur.layer,null,cur.pos);rawStroke();for(let k=0;k<instances.length;k++)refineLocal(instances[k].P,R,false,dynRegions[k])}
  const st=curStrength(e),sg=S.sub?-1:1,frame0=strokeFrame;
  for(const ins of instances){if(frame0)strokeFrame=transformFrame(frame0,ins.M);dabFwd=matVec(ins.M,fwd);try{dab(ins.P,matVec(ins.M,N),R,sg,st,S.tool,false)}finally{dabFwd=fwd}}strokeFrame=frame0;
 }
@@ -1572,7 +1638,7 @@ function syncUI(){
   seg('segFall',[['smooth','Smooth'],['sharp','Sharp'],['flat','Flat']],()=>S.falloff,v=>{S.falloff=v});
   $('alphaBar').classList.toggle('show',(S.tool==='stamp'||S.tool==='alpha')&&!S.orbit);$('sTile').value=S.tile;$('oTile').textContent=S.tile+'%';
   $('cPaint').value=S.paint;paintRGB=hex2rgb(S.paint);$('cHex').value=S.paint;drawPicker();
-  $('hud').textContent=TOOLS.find(t=>t[0]===S.tool)[1]+(S.sub?' (subtract)':'')+(S.sym?' · Sym '+['X','Y','Z'].filter(a=>S['sym'+a]).join('')+(S.radial>1?' R'+S.radial:''):'')+(S.dyn?' · Dyn '+V.toLocaleString():'')+' · '+(curObj?curObj.name:'')+' · '+(activeLayer<0?'Base':layers[activeLayer].name);
+  $('hud').textContent=TOOLS.find(t=>t[0]===S.tool)[1]+(S.sub?' (subtract)':'')+(S.sym?' · Sym '+['X','Y','Z'].filter(a=>S['sym'+a]).join('')+(S.radial>1?' R'+S.radial:''):'')+(S.dyn?' · Dyn '+V.toLocaleString()+'/'+(DYN_MAX/1000)+'k':'')+' · '+(curObj?curObj.name:'')+' · '+(activeLayer<0?'Base':layers[activeLayer].name);
   request();
 }
 function updInfo(){ $('info').textContent=V.toLocaleString()+' vertices · '+F.toLocaleString()+' triangles'}
