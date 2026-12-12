@@ -309,7 +309,8 @@ async function boolOp(mode,b,label,done,opts){opts=opts||{};if(unionBusy)return;
  try{saveToObj(curObj);if(opts.single){if(!curObj)throw Error('Select an object first');if(!curObj.vis)throw Error('The selected object is hidden');if(layers.length)throw Error('Bake layers before voxel remesh')}let source=opts.single?[curObj]:objs.filter(o=>o.vis);if(source.length<2&&!opts.single)throw Error('Show at least two solid objects');if(source.some(o=>o.locked))throw Error('A locked object is in the way. Unlock it or hide it first');if(mode==='subtract'){if(!curObj.vis)throw Error('Select a visible object to cut from');source=[curObj].concat(source.filter(o=>o!==curObj))}
  if(source.some(o=>o.kind==='plane'))throw Error('Planes are open. Use closed solid objects');const ng=source.reduce((n,o)=>n+new Set(o.grp||[0]).size,0);if(ng>24)throw Error('More than 24 source groups. Merge groups first');{const pk=scenePeakBytes()*3;if(pk>SAVE_PEAK_LIMIT*1.5)throw Error('Scene is too large to union safely. Bake layers or delete objects first')}const keep=objs.filter(o=>!o.vis),before=exportScene(),mat={...curObj.material};const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
  const meshes=source.map(o=>{const m=modelMat(o),p=new Float32Array(o.pos.length);for(let i=0;i<o.V;i++)for(let d=0;d<3;d++){const v=m[d]*o.pos[i*3]+m[4+d]*o.pos[i*3+1]+m[8+d]*o.pos[i*3+2]+m[12+d];p[i*3+d]=v;lo[d]=Math.min(lo[d],v);hi[d]=Math.max(hi[d],v)}return {p,idx:o.idx,c:o.col,g:o.grp,hidden:o.HG,source:source.indexOf(o)}});
- if(!lo.concat(hi).every(isFinite))throw Error('An object has invalid points. Run Check mesh and Repair first');const res=opts.res||+$('uDetail').value,h=Math.max(...hi.map((v,i)=>v-lo[i]))/res;for(let d=0;d<3;d++){lo[d]-=h*2;hi[d]+=h*2}const ns=hi.map((v,i)=>Math.ceil((v-lo[i])/h)+1),[nx,ny,nz]=ns;if(!ns.every(n=>Number.isFinite(n)&&n>2)||nx*ny*nz>3500000)throw Error('Union grid too large. Lower detail');const at=(x,y,z)=>(z*ny+y)*nx+x,occ=new Uint8Array(nx*ny*nz),field=new Float32Array(nx*ny*nz).fill(h*4);
+ if(!lo.concat(hi).every(isFinite))throw Error('An object has invalid points. Run Check mesh and Repair first');const res=opts.res||+$('uDetail').value,h=Math.max(...hi.map((v,i)=>v-lo[i]))/res;for(let d=0;d<3;d++){lo[d]-=h*2;hi[d]+=h*2}const ns=hi.map((v,i)=>Math.ceil((v-lo[i])/h)+1),[nx,ny,nz]=ns;if(!ns.every(n=>Number.isFinite(n)&&n>2)||nx*ny*nz>3500000)throw Error('Union grid too large. Lower detail');const kdist=new Float32Array(nx*ny*nz).fill(h*4);
+ const at=(x,y,z)=>(z*ny+y)*nx+x,occ=new Uint8Array(nx*ny*nz),field=new Float32Array(nx*ny*nz).fill(h*4);
  b.textContent=done+': filling solids...';await new Promise(r=>setTimeout(r,30));
  for(const m of meshes){const isBase=m===meshes[0],p=m.p;
   // exact triangle distance in a narrow band
@@ -351,7 +352,7 @@ async function boolOp(mode,b,label,done,opts){opts=opts||{};if(unionBusy)return;
         }
        }
       }
-      const d=Math.sqrt(d2sq),ii=base+x;if(d<dist[ii]){dist[ii]=d;sgn[ii]=((qx-ax)*fnx0+(qy-ay)*fny0+(qz-az)*fnz0)>=0?1:-1;}
+      const d=Math.sqrt(d2sq),ii=base+x;if(d<dist[ii]){dist[ii]=d;sgn[ii]=((qx-ax)*fnx0+(qy-ay)*fny0+(qz-az)*fnz0)>=0?1:-1}if(d<kdist[ii])kdist[ii]=d;
      }}}
    if(f%18000===0)await new Promise(r=>setTimeout(r,0))}
   // Outside = every cell the border can reach without crossing the surface band. Overlapping shells,
@@ -372,6 +373,22 @@ async function boolOp(mode,b,label,done,opts){opts=opts||{};if(unionBusy)return;
    field[i]=isBase?sd:mode==='union'?Math.min(field[i],sd):mode==='intersect'?Math.max(field[i],sd):Math.max(field[i],-sd)}
   await new Promise(r=>setTimeout(r,0))}
 
+ // Smooth the signed field inside the band. Where two shells cross, neighbouring cells disagree on the
+ // sign; averaging only the cells whose distance is known settles that without moving the surface far.
+ {const known=new Uint8Array(occ.length);
+  for(let i=0;i<occ.length;i++)known[i]=kdist[i]<h*3?1:0;
+  let tmp=new Float32Array(field.length);
+  for(let pass=0;pass<3;pass++){
+   tmp.set(field);
+   for(let z=0;z<nz;z++)for(let y=0;y<ny;y++){const row=(z*ny+y)*nx;
+    for(let x=0;x<nx;x++){const i=row+x;if(!known[i])continue;
+     let sum=0,n=0;
+     const zl=z>0?z-1:0,zh=z<nz-1?z+1:nz-1,yl=y>0?y-1:0,yh=y<ny-1?y+1:ny-1,xl=x>0?x-1:0,xh=x<nx-1?x+1:nx-1;
+     for(let zz=zl;zz<=zh;zz++)for(let yy=yl;yy<=yh;yy++){const r2=(zz*ny+yy)*nx;
+      for(let xx=xl;xx<=xh;xx++){const j=r2+xx;if(known[j]){sum+=tmp[j];n++}}}
+     if(n>1)field[i]=sum/n;
+    }}}
+ }
  for(let i=0;i<occ.length;i++)occ[i]=field[i]<0?1:0;
  b.textContent=done+': rebuilding surface...';await new Promise(r=>setTimeout(r,20));
  const pp=[],ff=[],edges=new Map(),corners=[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]],tets=[[0,5,1,6],[0,1,2,6],[0,2,3,6],[0,3,7,6],[0,7,4,6],[0,4,5,6]];
