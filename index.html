@@ -149,7 +149,7 @@ input[type=color]{width:44px;height:38px;border:1px solid #2f343e;border-radius:
    <div class="row"><input type="color" id="cPaint" value="#d9794a"><span style="color:#8f97a5">16.7 million RGB colors</span><input id="cHex" maxlength="7" value="#d9794a" style="width:90px;background:#14161a;color:white;border:1px solid #404858;padding:10px;border-radius:8px;user-select:text"></div><canvas id="colorSV" width="320" height="150" style="position:static;width:100%;height:150px;border-radius:8px;touch-action:none"></canvas><div class="sl" style="padding:8px 0"><label>Hue</label><input id="cHue" type="range" min="0" max="359" value="18" style="background:linear-gradient(to right,red,yellow,lime,cyan,blue,magenta,red);border-radius:15px"><output id="oHue">18°</output></div><div class="lbl">Material, selected object</div><div class="sl"><label>Roughness</label><input id="mRough" type="range" min="3" max="100" value="60"><output id="oRough">60%</output></div><div class="sl"><label>Metal</label><input id="mMetal" type="range" min="0" max="100" value="0"><output id="oMetal">0%</output></div><div class="sl"><label>Gloss</label><input id="mGloss" type="range" min="0" max="100" value="50"><output id="oGloss">50%</output></div><div class="lbl">Material covers this object. Paint changes vertex color. Approximate studio lighting, not a physical renderer.</div><div class="lbl">Pick any hue, drag on the square for saturation and brightness, or enter #RRGGBB.</div></div>
   <div class="sheet" id="shSubtools"><h3>Sub-tools <button class="btn" data-close>✕</button></h3><div class="lbl">Plane cut, selected object</div><div class="row"><div id="segCut" class="seg"></div></div><div class="sl"><label>Offset</label><input type="range" id="sCut" min="-100" max="100" value="0"><output id="oCut">0%</output></div><div class="row"><button class="btn" id="bCutFlip">Keep negative side</button><button class="btn" id="bCut">Apply cut + cap</button></div><div class="lbl">Cut plane is in object-local space. Offset is a percentage of its bounds. Undo restores the complete mesh.</div><div class="row"><button class="btn" id="bExtrude">Extrude brush</button><button class="btn" id="bPrimitives">Cube / Cylinder</button></div><div class="lbl">Extrude: touch a surface patch and drag up to pull it out, down to push it in. Radius chooses patch size. Works on base geometry.</div></div>
 
- <div class="sheet" id="shRetopo"><h3>Retopology / UV <button class="btn" data-close>✕</button></h3><div class="lbl">Voxel remesh (selected object)</div><div class="sl"><label>Resolution</label><input id="sVoxRes" type="range" min="40" max="200" value="60"><output id="oVoxRes">60</output></div><div class="row"><button class="btn" id="bVoxRemesh">Voxel remesh selected</button></div><div class="lbl">Rebuilds this object alone on a uniform grid with the same solver the boolean uses: welds self-intersections, closes small gaps, drops the old topology. Higher resolution keeps finer detail and costs more time. Bake layers first. Undo restores the old surface.</div><div class="lbl">Triangle retopology, edge collapse</div><div class="sl"><label>Keep faces</label><input id="sKeep" type="range" min="20" max="90" value="50"><output id="oKeep">50%</output></div><div class="row"><button class="btn" id="bSimplify">Simplify selected</button></div><div class="lbl">Edge collapse with inversion checks. Target is approximate; sharp details can soften. Bake layers first. Undo restores the original. Triangle reduction, not quads.</div><div class="lbl">Multires levels</div><div class="lbl" id="mrInfo">No levels yet.</div><div class="row"><button class="btn" id="bMrSmooth">Subdivide (smooth)</button><button class="btn" id="bMrLinear">Subdivide (keep shape)</button></div><div class="row"><button class="btn" id="bMrDown">Lower level</button><button class="btn" id="bMrUp">Higher level</button></div><div class="row"><button class="btn" id="bMrDrop">Delete higher levels</button><button class="btn" id="bMrRemove">Remove levels</button></div><div class="lbl">Sculpt big forms at a low level, then go up: the fine detail you made follows the new shape. Each subdivide splits every triangle in four. Max 6 levels and 250,000 points. Bake layers first. Painting and masks made on a higher level are kept in the session only. Dynamic topology, cut, extrude and reduction clear the levels.</div><div class="lbl">Fill holes</div><div class="sl"><label>Max edges</label><input id="sHole" type="range" min="4" max="1000" value="120"><output id="oHole">120</output></div><div class="row"><button class="btn" id="bHoleScan">Find holes</button><button class="btn" id="bHoles">Fill holes</button></div><div class="lbl" id="holeInfo">Tap Find holes to count open boundaries.</div><div class="lbl">Each hole up to Max edges becomes a fan of triangles around its centre, one new point per hole. Colour and mask blend from the rim. Smooth afterwards for a rounder patch. Pinched or non-manifold rims are skipped: use Repair first. Undo restores.</div><div class="lbl">Mesh check</div><div class="row"><button class="btn" id="bDiag">Check mesh</button><button class="btn" id="bRepair">Repair mesh</button></div><div class="lbl" id="diagInfo">Tap Check mesh to count problems on the selected object.</div><div class="lbl">Repair merges duplicate points, drops invalid, degenerate and duplicate triangles and unused points. Holes are closed by Fill holes. Non-manifold edges are reported, not changed. Bake layers first. Undo restores.</div><div class="lbl">UV projection</div><div class="row"><div class="seg" id="segUV"></div></div><canvas id="uvPreview" width="320" height="210" style="position:static;width:100%;height:auto;max-height:140px;background:#14161a;border-radius:8px"></canvas><div class="row"><button class="btn" id="bUVExport">Export selected OBJ + UV</button></div><div class="lbl">Box atlas or spherical projection with seam handling. OBJ includes vt coordinates. No manual seam or UV island editor yet.</div></div>
+ <div class="sheet" id="shRetopo"><h3>Retopology / UV <button class="btn" data-close>✕</button></h3><div class="lbl">Voxel remesh (selected object)</div><div class="sl"><label>Resolution</label><input id="sVoxRes" type="range" min="40" max="200" value="60"><output id="oVoxRes">60</output></div><div class="row"><button class="btn" id="bVoxRemesh">Voxel remesh selected</button></div><div class="row"><label style="display:flex;align-items:center;gap:8px;font-size:13px"><input id="cVoxProj" type="checkbox" checked> Keep sculpt detail (project onto level 1)</label></div><div class="lbl">Rebuilds this object alone on a uniform grid with the same solver the boolean uses: welds self-intersections, closes small gaps, drops the old topology. Higher resolution keeps finer detail and costs more time. Bake layers first. Undo restores the old surface.</div><div class="lbl">Triangle retopology, edge collapse</div><div class="sl"><label>Keep faces</label><input id="sKeep" type="range" min="20" max="90" value="50"><output id="oKeep">50%</output></div><div class="row"><button class="btn" id="bSimplify">Simplify selected</button></div><div class="lbl">Edge collapse with inversion checks. Target is approximate; sharp details can soften. Bake layers first. Undo restores the original. Triangle reduction, not quads.</div><div class="lbl">Multires levels</div><div class="lbl" id="mrInfo">No levels yet.</div><div class="row"><button class="btn" id="bMrSmooth">Subdivide (smooth)</button><button class="btn" id="bMrLinear">Subdivide (keep shape)</button></div><div class="row"><button class="btn" id="bMrDown">Lower level</button><button class="btn" id="bMrUp">Higher level</button></div><div class="row"><button class="btn" id="bMrDrop">Delete higher levels</button><button class="btn" id="bMrRemove">Remove levels</button></div><div class="lbl">Sculpt big forms at a low level, then go up: the fine detail you made follows the new shape. Each subdivide splits every triangle in four. Max 6 levels and 250,000 points. Bake layers first. Painting and masks made on a higher level are kept in the session only. Dynamic topology, cut, extrude and reduction clear the levels.</div><div class="lbl">Fill holes</div><div class="sl"><label>Max edges</label><input id="sHole" type="range" min="4" max="1000" value="120"><output id="oHole">120</output></div><div class="row"><button class="btn" id="bHoleScan">Find holes</button><button class="btn" id="bHoles">Fill holes</button></div><div class="lbl" id="holeInfo">Tap Find holes to count open boundaries.</div><div class="lbl">Each hole up to Max edges becomes a fan of triangles around its centre, one new point per hole. Colour and mask blend from the rim. Smooth afterwards for a rounder patch. Pinched or non-manifold rims are skipped: use Repair first. Undo restores.</div><div class="lbl">Mesh check</div><div class="row"><button class="btn" id="bDiag">Check mesh</button><button class="btn" id="bRepair">Repair mesh</button></div><div class="lbl" id="diagInfo">Tap Check mesh to count problems on the selected object.</div><div class="lbl">Repair merges duplicate points, drops invalid, degenerate and duplicate triangles and unused points. Holes are closed by Fill holes. Non-manifold edges are reported, not changed. Bake layers first. Undo restores.</div><div class="lbl">UV projection</div><div class="row"><div class="seg" id="segUV"></div></div><canvas id="uvPreview" width="320" height="210" style="position:static;width:100%;height:auto;max-height:140px;background:#14161a;border-radius:8px"></canvas><div class="row"><button class="btn" id="bUVExport">Export selected OBJ + UV</button></div><div class="lbl">Box atlas or spherical projection with seam handling. OBJ includes vt coordinates. No manual seam or UV island editor yet.</div></div>
 <div class="sheet" id="shTube"><h3>Curve / tube <button class="btn" data-close>✕</button></h3><div class="lbl">Draw a path with the Tube brush. It becomes a closed, round mesh on release. Uses the view plane through the selected object, not surface snapping. Rotate the view first for another plane.</div><div class="sl"><label>Radius</label><input id="tubeRadius" type="range" min="2" max="40" value="12"><output id="tubeRout">0.12</output></div><div class="sl"><label>End size</label><input id="tubeTaper" type="range" min="5" max="100" value="20"><output id="tubeTout">20%</output></div><div class="row"><button class="btn" id="bTubeDraw">Draw tube</button></div><div class="lbl">For tails, ropes and hair strands. Smoothed path, 12 sides, capped ends. A new object per stroke. After creation use Move / Smooth / Stretch to edit; not a live editable spline. Symmetry is not applied to tube creation.</div></div><div class="sheet" id="shReference"><h3>Reference image <button class="btn" data-close>✕</button></h3><input type="file" id="refFile" aria-label="Reference image file" accept="image/png,image/jpeg,image/webp" style="max-width:100%"><div class="sl"><label>Opacity</label><input id="refOpacity" type="range" min="5" max="100" value="40"></div><div class="sl"><label>Size</label><input id="refSize" type="range" min="20" max="200" value="90"></div><div class="sl"><label>Left/right</label><input id="refX" type="range" min="0" max="100" value="50"></div><div class="sl"><label>Up/down</label><input id="refY" type="range" min="0" max="100" value="50"></div><div class="row"><button class="btn" id="refToggle">Hide / show</button><button class="btn" id="refRemove">Remove</button></div><div class="lbl">Screen-fixed image behind the model, not a texture or 3D plane. Resized to at most 1024 px. Saved in scene files and the device autosave; not included in model exports.</div></div><div class="sheet" id="shGroups"><h3>Polygroups <button class="btn" data-close>✕</button></h3><div class="lbl">Make parts</div><div class="row"><button class="btn" id="gFromMask">Group from mask</button><button class="btn" id="gByParts">Group by loose pieces</button></div><div class="lbl">Split by position (object axes)</div><div class="row"><div class="seg" id="segGAxis"></div></div><div class="sl"><label>Position</label><input id="gPos" type="range" min="5" max="95" value="50"><output id="oGPos">50%</output></div><div class="row"><button class="btn" id="gSplit">Split at position</button></div><div class="lbl">Parts</div><div id="gList"></div><div class="row"><button class="btn" id="gShowAll">Show all</button><button class="btn" id="gColors">Group colors: off</button><button class="btn" id="gClear">Clear groups</button></div><div class="row"><button class="btn" id="gSoften">Soften boundary colors</button></div><div class="lbl">Blends vertex paint across group borders, two neighbor rings. Does not change group membership or the hide edge. Undo restores.</div><div class="lbl" id="gNote">Hidden parts cannot be brushed or picked. Groups survive sculpting, subdivision, cut, extrude and reduction, and are saved in scenes. Export still includes hidden parts.</div></div>
 <div class="sheet" id="shSym"><h3>Symmetry <button class="btn" data-close>✕</button></h3><div class="row"><button class="btn" id="bSymOn">Enabled</button><button class="btn" id="bSX">X</button><button class="btn" id="bSY">Y</button><button class="btn" id="bSZ">Z</button></div>
 <div class="row"><button class="btn" id="bSymmetrize">Symmetrize mesh</button></div>
@@ -317,14 +317,46 @@ async function boolOp(mode,b,label,done,opts){opts=opts||{};if(unionBusy)return;
  for(let z=0;z<nz;z++)for(let y=0;y<ny;y++){const xs=rows[z*ny+y].sort((a,b)=>a-b),uniq=[];for(const x of xs)if(!uniq.length||Math.abs(x-uniq[uniq.length-1])>1e-5)uniq.push(x);for(let k=0;k+1<uniq.length;k+=2)for(let x=Math.max(0,Math.ceil(uniq[k]));x<=Math.min(nx-1,Math.floor(uniq[k+1]));x++)occ[at(x,y,z)]=1}
 
  // Exact triangle distance in a narrow band. Signs come from solid scan conversion.
- const dist=new Float32Array(occ.length).fill(h*4),pdist=(p,a,b,c)=>{
- const sub=(a,b)=>a.map((v,d)=>v-b[d]),dot=(a,b)=>a.reduce((n,v,d)=>n+v*b[d],0),ab=sub(b,a),ac=sub(c,a),ap=sub(p,a),d1=dot(ab,ap),d2=dot(ac,ap);
- if(d1<=0&&d2<=0)return dot(ap,ap);const bp=sub(p,b),d3=dot(ab,bp),d4=dot(ac,bp);if(d3>=0&&d4<=d3)return dot(bp,bp);const vc=d1*d4-d3*d2;
- if(vc<=0&&d1>=0&&d3<=0){const t=d1/(d1-d3);return dot(sub(ap,ab.map(v=>v*t)),sub(ap,ab.map(v=>v*t)))}const cp=sub(p,c),d5=dot(ab,cp),d6=dot(ac,cp);if(d6>=0&&d5<=d6)return dot(cp,cp);const vb=d5*d2-d1*d6;
- if(vb<=0&&d2>=0&&d6<=0){const t=d2/(d2-d6),v=sub(ap,ac.map(v=>v*t));return dot(v,v)}const va=d3*d6-d5*d4;if(va<=0&&(d4-d3)>=0&&(d5-d6)>=0){const t=(d4-d3)/((d4-d3)+(d5-d6)),v=sub(bp,sub(c,b).map(v=>v*t));return dot(v,v)}const den=1/(va+vb+vc),v=vb*den,w=vc*den,q=ap.map((n,d)=>n-ab[d]*v-ac[d]*w);return dot(q,q)};
- for(let f=0;f<m.idx.length;f+=3){const a=Array.from(m.p.slice(m.idx[f]*3,m.idx[f]*3+3)),b=Array.from(m.p.slice(m.idx[f+1]*3,m.idx[f+1]*3+3)),c=Array.from(m.p.slice(m.idx[f+2]*3,m.idx[f+2]*3+3)),mn=a.map((v,d)=>Math.max(0,Math.floor((Math.min(v,b[d],c[d])-lo[d])/h)-2)),mx=a.map((v,d)=>Math.min(ns[d]-1,Math.ceil((Math.max(v,b[d],c[d])-lo[d])/h)+2));
- for(let z=mn[2];z<=mx[2];z++)for(let y=mn[1];y<=mx[1];y++)for(let x=mn[0];x<=mx[0];x++){const i=at(x,y,z),q=[lo[0]+x*h,lo[1]+y*h,lo[2]+z*h],d=Math.sqrt(pdist(q,a,b,c));if(d<dist[i])dist[i]=d}
- if(f%18000===0)await new Promise(r=>setTimeout(r,0))}
+ const dist=new Float32Array(occ.length).fill(h*4);
+ for(let f=0;f<m.idx.length;f+=3){
+  const mp=m.p,ia=m.idx[f]*3,ib=m.idx[f+1]*3,ic=m.idx[f+2]*3;
+  const ax=mp[ia],ay=mp[ia+1],az=mp[ia+2],bx=mp[ib],by=mp[ib+1],bz=mp[ib+2],cx=mp[ic],cy=mp[ic+1],cz=mp[ic+2];
+  const abx=bx-ax,aby=by-ay,abz=bz-az,acx=cx-ax,acy=cy-ay,acz=cz-az;
+  const mnx=Math.max(0,Math.floor((Math.min(ax,bx,cx)-lo[0])/h)-2),mny=Math.max(0,Math.floor((Math.min(ay,by,cy)-lo[1])/h)-2),mnz=Math.max(0,Math.floor((Math.min(az,bz,cz)-lo[2])/h)-2);
+  const mxx=Math.min(nx-1,Math.ceil((Math.max(ax,bx,cx)-lo[0])/h)+2),mxy=Math.min(ny-1,Math.ceil((Math.max(ay,by,cy)-lo[1])/h)+2),mxz=Math.min(nz-1,Math.ceil((Math.max(az,bz,cz)-lo[2])/h)+2);
+  for(let z=mnz;z<=mxz;z++){const qz=lo[2]+z*h;
+   for(let y=mny;y<=mxy;y++){const qy=lo[1]+y*h,base=(z*ny+y)*nx;
+    for(let x=mnx;x<=mxx;x++){const qx=lo[0]+x*h;
+     const apx=qx-ax,apy=qy-ay,apz=qz-az;
+     const d1=abx*apx+aby*apy+abz*apz,d2=acx*apx+acy*apy+acz*apz;
+     let d2sq;
+     if(d1<=0&&d2<=0)d2sq=apx*apx+apy*apy+apz*apz;
+     else{
+      const bpx=qx-bx,bpy=qy-by,bpz=qz-bz;
+      const d3=abx*bpx+aby*bpy+abz*bpz,d4=acx*bpx+acy*bpy+acz*bpz;
+      if(d3>=0&&d4<=d3)d2sq=bpx*bpx+bpy*bpy+bpz*bpz;
+      else{
+       const vc=d1*d4-d3*d2;
+       if(vc<=0&&d1>=0&&d3<=0){const t=d1/(d1-d3),ux=apx-abx*t,uy=apy-aby*t,uz=apz-abz*t;d2sq=ux*ux+uy*uy+uz*uz}
+       else{
+        const cpx=qx-cx,cpy=qy-cy,cpz=qz-cz;
+        const d5=abx*cpx+aby*cpy+abz*cpz,d6=acx*cpx+acy*cpy+acz*cpz;
+        if(d6>=0&&d5<=d6)d2sq=cpx*cpx+cpy*cpy+cpz*cpz;
+        else{
+         const vb=d5*d2-d1*d6;
+         if(vb<=0&&d2>=0&&d6<=0){const t=d2/(d2-d6),ux=apx-acx*t,uy=apy-acy*t,uz=apz-acz*t;d2sq=ux*ux+uy*uy+uz*uz}
+         else{
+          const va=d3*d6-d5*d4;
+          if(va<=0&&(d4-d3)>=0&&(d5-d6)>=0){const t=(d4-d3)/((d4-d3)+(d5-d6)),ux=bpx-(cx-bx)*t,uy=bpy-(cy-by)*t,uz=bpz-(cz-bz)*t;d2sq=ux*ux+uy*uy+uz*uz}
+          else{const den=1/(va+vb+vc),v=vb*den,w=vc*den,ex=apx-abx*v-acx*w,ey=apy-aby*v-acy*w,ez=apz-abz*v-acz*w;d2sq=ex*ex+ey*ey+ez*ez}
+         }
+        }
+       }
+      }
+     }
+     const d=Math.sqrt(d2sq),idx2=base+x;if(d<dist[idx2])dist[idx2]=d;
+    }}}
+  if(f%18000===0)await new Promise(r=>setTimeout(r,0))}
  for(let i=0;i<field.length;i++){const sd=(occ[i]?-1:1)*Math.max(dist[i],h*.0001);field[i]=isBase?sd:mode==='union'?Math.min(field[i],sd):mode==='intersect'?Math.max(field[i],sd):Math.max(field[i],-sd)}
  await new Promise(r=>setTimeout(r,0))}
  for(let i=0;i<occ.length;i++)occ[i]=field[i]<0?1:0;
@@ -341,15 +373,19 @@ async function boolOp(mode,b,label,done,opts){opts=opts||{};if(unionBusy)return;
  // Smooth stair stepping, then transfer approximate nearest sampled vertex colors.
  const adj=Array.from({length:pp.length/3},()=>new Set());for(let f=0;f<ff.length;f+=3)for(let k=0;k<3;k++){adj[ff[f+k]].add(ff[f+(k+1)%3]);adj[ff[f+k]].add(ff[f+(k+2)%3])}
  for(let it=0;it<0;it++){const q=pp.slice();for(let i=0;i<adj.length;i++)for(let d=0;d<3;d++){let sum=0;for(const j of adj[i])sum+=q[j*3+d];pp[i*3+d]=q[i*3+d]*.55+sum/adj[i].size*.45}}
- const buckets=new Map(),bs=h*2,key=(x,y,z)=>x+','+y+','+z;for(const m of meshes)for(let i=0;i<m.p.length;i+=3){const k=key(...m.p.slice(i,i+3).map(v=>Math.floor(v/bs)));if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push([m,i])}
- const colors=new Float32Array(pp.length),groups=new Float32Array(pp.length/3),groupKeys=new Map();for(let i=0;i<pp.length;i+=3){const c=pp.slice(i,i+3).map(v=>Math.floor(v/bs));let best=Infinity,pick=null;for(let z=-2;z<=2;z++)for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++)for(const item of buckets.get(key(c[0]+x,c[1]+y,c[2]+z))||[]){const [m,j]=item;let dd=0;for(let d=0;d<3;d++)dd+=(m.p[j+d]-pp[i+d])**2;if(dd<best){best=dd;pick=item}}for(let d=0;d<3;d++)colors[i+d]=pick?pick[0].c[pick[1]+d]:.6;if(pick){const k=pick[0].source+':'+(pick[0].g?.[pick[1]/3]||0);if(!groupKeys.has(k))groupKeys.set(k,Math.min(24,groupKeys.size));groups[i/3]=groupKeys.get(k)}}
+ const buckets=new Map(),bs=h*2,key=(x,y,z)=>((x+4096)*8192+(y+4096))*8192+(z+4096);for(const m of meshes)for(let i=0;i<m.p.length;i+=3){const k=key(Math.floor(m.p[i]/bs),Math.floor(m.p[i+1]/bs),Math.floor(m.p[i+2]/bs));let bk=buckets.get(k);if(!bk){bk=[];buckets.set(k,bk)}bk.push(m,i)}
+ const colors=new Float32Array(pp.length),groups=new Float32Array(pp.length/3),groupKeys=new Map();for(let i=0;i<pp.length;i+=3){const px=pp[i],py=pp[i+1],pz=pp[i+2],cx0=Math.floor(px/bs),cy0=Math.floor(py/bs),cz0=Math.floor(pz/bs);let best=Infinity,pickM=null,pickJ=-1;for(let z=-1;z<=1;z++)for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++){const bk=buckets.get(key(cx0+x,cy0+y,cz0+z));if(!bk)continue;for(let q=0;q<bk.length;q+=2){const m=bk[q],j=bk[q+1],p=m.p;const ddx=p[j]-px,ddy=p[j+1]-py,ddz=p[j+2]-pz,dd=ddx*ddx+ddy*ddy+ddz*ddz;if(dd<best){best=dd;pickM=m;pickJ=j}}}const pick=pickM?[pickM,pickJ]:null;for(let d=0;d<3;d++)colors[i+d]=pick?pick[0].c[pick[1]+d]:.6;if(pick){const k=pick[0].source+':'+(pick[0].g?.[pick[1]/3]||0);if(!groupKeys.has(k))groupKeys.set(k,Math.min(24,groupKeys.size));groups[i/3]=groupKeys.get(k)}}
  if(opts.single){
   const o=curObj;o.R=IDM();o.s=1;o.T=[0,0,0];o.piv=[0,0,0];o.mr=null;
   pos=Float32Array.from(pp);idx=Uint32Array.from(ff);V=pos.length/3;F=idx.length/3;nor=new Float32Array(V*3);
   col=Float32Array.from(colors);msk=new Float32Array(V);grp=Float32Array.from(groups);HG=new Set();base=pos.slice();layers=[];activeLayer=-1;
   stampArr=new Uint32Array(V);slot=new Int32Array(V);mark=null;dabSel=null;spatial=null;
   buildTopology();recalcNormals();uploadStatic();saveToObj(o);updInfo();renderLayers();syncUI();updMr();
-  pushHist({scene:true,before,after:exportScene()});scheduleSave();request();toast(done+' complete: '+V.toLocaleString()+' points. Undo restores the old surface');
+  let projected=false;
+  if(opts.project){try{projected=projectDetailLevel(before,meshes[0].p,meshes[0].idx,h)}catch(e){projected=false}}
+  if(opts.project&&!projected)toast(done+': level 1 would be too dense to project at this resolution. Lower the resolution or use Subdivide')
+  if(!projected){pushHist({scene:true,before,after:exportScene()});scheduleSave();request();toast(done+' complete: '+V.toLocaleString()+' points. Undo restores the old surface')}
+  else{scheduleSave();request();toast(done+' complete: '+V.toLocaleString()+' points at level 0, detail projected onto level 1. Undo restores the old surface')}
  }else{
  for(const o of source){for(const k of ['P','N','C','M','I'])gl.deleteBuffer(o.gl[k]);gl.deleteVertexArray(o.gl.vao)}objs=keep;curObj=null;
  const o=addObject('union',{verts:Float32Array.from(pp),faces:Uint32Array.from(ff)},{R:IDM(),s:1,T:[0,0,0]},done);o.material=mat;col.set(colors);grp.set(groups);uploadStatic();saveToObj(o);unionBackup=before;$('bUnionRestore').disabled=false;pushHist({scene:true,before,after:exportScene()});renderObjects();syncUI();scheduleSave();request();toast(done+' complete: '+V.toLocaleString()+' points. Undo restores the separate objects')
@@ -586,6 +622,161 @@ function collapseSlivers(){
  updateNormals(Int32Array.from(lst),lst.length);
  uploadStatic();saveToObj(curObj);updInfo();
  return removed;
+}
+// ---------- projection of the original surface onto a multires level ----------
+const _cp=new Float64Array(3);
+function closestOnTri(px,py,pz,ax,ay,az,bx,by,bz,cx,cy,cz){
+ const abx=bx-ax,aby=by-ay,abz=bz-az,acx=cx-ax,acy=cy-ay,acz=cz-az,apx=px-ax,apy=py-ay,apz=pz-az;
+ const d1=abx*apx+aby*apy+abz*apz,d2=acx*apx+acy*apy+acz*apz;
+ if(d1<=0&&d2<=0){_cp[0]=ax;_cp[1]=ay;_cp[2]=az;return apx*apx+apy*apy+apz*apz}
+ const bpx=px-bx,bpy=py-by,bpz=pz-bz;
+ const d3=abx*bpx+aby*bpy+abz*bpz,d4=acx*bpx+acy*bpy+acz*bpz;
+ if(d3>=0&&d4<=d3){_cp[0]=bx;_cp[1]=by;_cp[2]=bz;return bpx*bpx+bpy*bpy+bpz*bpz}
+ const vc=d1*d4-d3*d2;
+ if(vc<=0&&d1>=0&&d3<=0){const t=d1/(d1-d3);_cp[0]=ax+abx*t;_cp[1]=ay+aby*t;_cp[2]=az+abz*t;const ux=apx-abx*t,uy=apy-aby*t,uz=apz-abz*t;return ux*ux+uy*uy+uz*uz}
+ const cpx=px-cx,cpy=py-cy,cpz=pz-cz;
+ const d5=abx*cpx+aby*cpy+abz*cpz,d6=acx*cpx+acy*cpy+acz*cpz;
+ if(d6>=0&&d5<=d6){_cp[0]=cx;_cp[1]=cy;_cp[2]=cz;return cpx*cpx+cpy*cpy+cpz*cpz}
+ const vb=d5*d2-d1*d6;
+ if(vb<=0&&d2>=0&&d6<=0){const t=d2/(d2-d6);_cp[0]=ax+acx*t;_cp[1]=ay+acy*t;_cp[2]=az+acz*t;const ux=apx-acx*t,uy=apy-acy*t,uz=apz-acz*t;return ux*ux+uy*uy+uz*uz}
+ const va=d3*d6-d5*d4;
+ if(va<=0&&(d4-d3)>=0&&(d5-d6)>=0){const t=(d4-d3)/((d4-d3)+(d5-d6));_cp[0]=bx+(cx-bx)*t;_cp[1]=by+(cy-by)*t;_cp[2]=bz+(cz-bz)*t;const ux=bpx-(cx-bx)*t,uy=bpy-(cy-by)*t,uz=bpz-(cz-bz)*t;return ux*ux+uy*uy+uz*uz}
+ const den=1/(va+vb+vc),v=vb*den,w=vc*den;
+ _cp[0]=ax+abx*v+acx*w;_cp[1]=ay+aby*v+acy*w;_cp[2]=az+abz*v+acz*w;
+ const ex=apx-abx*v-acx*w,ey=apy-aby*v-acy*w,ez=apz-abz*v-acz*w;
+ return ex*ex+ey*ey+ez*ez;
+}
+// Move every point of S onto the nearest point of the original surface (P,fi).
+function projectOntoOriginalSlow(S,P,fi,bs){
+ const map=new Map(),key=(x,y,z)=>((x+8192)*32768+(y+8192))*32768+(z+8192);
+ for(let f=0;f<fi.length;f+=3){
+  const a=fi[f]*3,b=fi[f+1]*3,c=fi[f+2]*3;
+  const x0=Math.floor(Math.min(P[a],P[b],P[c])/bs),x1=Math.floor(Math.max(P[a],P[b],P[c])/bs);
+  const y0=Math.floor(Math.min(P[a+1],P[b+1],P[c+1])/bs),y1=Math.floor(Math.max(P[a+1],P[b+1],P[c+1])/bs);
+  const z0=Math.floor(Math.min(P[a+2],P[b+2],P[c+2])/bs),z1=Math.floor(Math.max(P[a+2],P[b+2],P[c+2])/bs);
+  for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)for(let z=z0;z<=z1;z++){const k=key(x,y,z);let bk=map.get(k);if(!bk){bk=[];map.set(k,bk)}bk.push(f)}
+ }
+ const n=S.length/3;let moved=0;
+ for(let i=0;i<n;i++){
+  const qx=S[i*3],qy=S[i*3+1],qz=S[i*3+2];
+  const cx=Math.floor(qx/bs),cy=Math.floor(qy/bs),cz=Math.floor(qz/bs);
+  let best=Infinity,bx=0,by=0,bz=0;
+  for(let z=cz-2;z<=cz+2;z++)for(let y=cy-2;y<=cy+2;y++)for(let x=cx-2;x<=cx+2;x++){
+   const bk=map.get(key(x,y,z));if(!bk)continue;
+   for(let q=0;q<bk.length;q++){const f=bk[q],a=fi[f]*3,b=fi[f+1]*3,c=fi[f+2]*3;
+    const d2=closestOnTri(qx,qy,qz,P[a],P[a+1],P[a+2],P[b],P[b+1],P[b+2],P[c],P[c+1],P[c+2]);
+    if(d2<best){best=d2;bx=_cp[0];by=_cp[1];bz=_cp[2]}}
+  }
+  if(best<Infinity){S[i*3]=bx;S[i*3+1]=by;S[i*3+2]=bz;moved++}
+ }
+ return moved;
+}
+function projectOntoOriginal(S,P,fi,hint){
+ let sum=0,cnt=0;const step=Math.max(3,Math.floor(fi.length/3000/3)*3);
+ for(let f=0;f<fi.length;f+=step){const a=fi[f]*3,b=fi[f+1]*3;sum+=Math.hypot(P[a]-P[b],P[a+1]-P[b+1],P[a+2]-P[b+2]);cnt++}
+ let bs=Math.max(hint||0,(sum/Math.max(1,cnt))*1.05,1e-4);
+ // dense uniform grid over the original triangles (counting sort, no Map lookups per query)
+ let x0=Infinity,y0=Infinity,z0=Infinity,x1=-Infinity,y1=-Infinity,z1=-Infinity;
+ for(let i=0;i<P.length;i+=3){if(P[i]<x0)x0=P[i];if(P[i]>x1)x1=P[i];if(P[i+1]<y0)y0=P[i+1];if(P[i+1]>y1)y1=P[i+1];if(P[i+2]<z0)z0=P[i+2];if(P[i+2]>z1)z1=P[i+2]}
+ const gx=Math.max(1,Math.ceil((x1-x0)/bs)+1),gy=Math.max(1,Math.ceil((y1-y0)/bs)+1),gz=Math.max(1,Math.ceil((z1-z0)/bs)+1);
+ if(gx*gy*gz>6000000){bs=Math.cbrt((x1-x0)*(y1-y0)*(z1-z0)/4000000)*1.05;return projectOntoOriginalSlow(S,P,fi,bs)}
+ const cells=gx*gy*gz,gcnt=new Uint32Array(cells+1);
+ const cellRange=(f,out)=>{const a=fi[f]*3,b=fi[f+1]*3,c=fi[f+2]*3;
+  out[0]=Math.max(0,Math.floor((Math.min(P[a],P[b],P[c])-x0)/bs));out[1]=Math.min(gx-1,Math.floor((Math.max(P[a],P[b],P[c])-x0)/bs));
+  out[2]=Math.max(0,Math.floor((Math.min(P[a+1],P[b+1],P[c+1])-y0)/bs));out[3]=Math.min(gy-1,Math.floor((Math.max(P[a+1],P[b+1],P[c+1])-y0)/bs));
+  out[4]=Math.max(0,Math.floor((Math.min(P[a+2],P[b+2],P[c+2])-z0)/bs));out[5]=Math.min(gz-1,Math.floor((Math.max(P[a+2],P[b+2],P[c+2])-z0)/bs))};
+ const rg=new Int32Array(6);
+ for(let f=0;f<fi.length;f+=3){cellRange(f,rg);
+  for(let z=rg[4];z<=rg[5];z++)for(let y=rg[2];y<=rg[3];y++){const row=(z*gy+y)*gx;for(let x=rg[0];x<=rg[1];x++)gcnt[row+x+1]++}}
+ for(let i=0;i<cells;i++)gcnt[i+1]+=gcnt[i];
+ const off=gcnt,items=new Int32Array(off[cells]),cur=Uint32Array.from(off.subarray(0,cells));
+ for(let f=0;f<fi.length;f+=3){cellRange(f,rg);
+  for(let z=rg[4];z<=rg[5];z++)for(let y=rg[2];y<=rg[3];y++){const row=(z*gy+y)*gx;for(let x=rg[0];x<=rg[1];x++)items[cur[row+x]++]=f}}
+ const n=S.length/3;let moved=0;
+ const accept=bs*bs*4;
+ for(let i=0;i<n;i++){
+  const qx=S[i*3],qy=S[i*3+1],qz=S[i*3+2];
+  const cx=Math.min(gx-1,Math.max(0,Math.floor((qx-x0)/bs))),cy=Math.min(gy-1,Math.max(0,Math.floor((qy-y0)/bs))),cz=Math.min(gz-1,Math.max(0,Math.floor((qz-z0)/bs)));
+  let best=Infinity,bx=0,by=0,bz=0;
+  for(let ring=1;ring<=3;ring++){
+   const zl=Math.max(0,cz-ring),zh=Math.min(gz-1,cz+ring),yl=Math.max(0,cy-ring),yh=Math.min(gy-1,cy+ring),xl=Math.max(0,cx-ring),xh=Math.min(gx-1,cx+ring);
+   for(let z=zl;z<=zh;z++)for(let y=yl;y<=yh;y++){
+    const row=(z*gy+y)*gx;
+    for(let x=xl;x<=xh;x++){
+     const s0=off[row+x],s1=off[row+x+1];
+     for(let q=s0;q<s1;q++){const f=items[q],a=fi[f]*3,b=fi[f+1]*3,c=fi[f+2]*3;
+      const d2=closestOnTri(qx,qy,qz,P[a],P[a+1],P[a+2],P[b],P[b+1],P[b+2],P[c],P[c+1],P[c+2]);
+      if(d2<best){best=d2;bx=_cp[0];by=_cp[1];bz=_cp[2]}}
+    }}
+   if(best<=accept)break;
+  }
+  if(best<Infinity){S[i*3]=bx;S[i*3+1]=by;S[i*3+2]=bz;moved++}
+ }
+ return moved;
+}
+// Build level 1 of a remeshed object and put the original surface's detail on it.
+// Fast path: nearest triangle for every level-0 vertex, then only the two parents' triangles for each
+// new midpoint. Same result as the full search for a surface that the remesh already hugs.
+function projectOntoOriginalFast(S,P,fi,hint,mr){
+ let sum=0,cnt=0;const step=Math.max(3,Math.floor(fi.length/3000/3)*3);
+ for(let f=0;f<fi.length;f+=step){const a=fi[f]*3,b=fi[f+1]*3;sum+=Math.hypot(P[a]-P[b],P[a+1]-P[b+1],P[a+2]-P[b+2]);cnt++}
+ let bs=Math.max(hint||0,(sum/Math.max(1,cnt))*1.05,1e-4);
+ let x0=Infinity,y0=Infinity,z0=Infinity,x1=-Infinity,y1=-Infinity,z1=-Infinity;
+ for(let i=0;i<P.length;i+=3){if(P[i]<x0)x0=P[i];if(P[i]>x1)x1=P[i];if(P[i+1]<y0)y0=P[i+1];if(P[i+1]>y1)y1=P[i+1];if(P[i+2]<z0)z0=P[i+2];if(P[i+2]>z1)z1=P[i+2]}
+ const gx=Math.max(1,Math.ceil((x1-x0)/bs)+1),gy=Math.max(1,Math.ceil((y1-y0)/bs)+1),gz=Math.max(1,Math.ceil((z1-z0)/bs)+1);
+ const rg=new Int32Array(6);
+ const cellRange=(f)=>{const a=fi[f]*3,b=fi[f+1]*3,c=fi[f+2]*3;
+  rg[0]=Math.max(0,Math.floor((Math.min(P[a],P[b],P[c])-x0)/bs));rg[1]=Math.min(gx-1,Math.floor((Math.max(P[a],P[b],P[c])-x0)/bs));
+  rg[2]=Math.max(0,Math.floor((Math.min(P[a+1],P[b+1],P[c+1])-y0)/bs));rg[3]=Math.min(gy-1,Math.floor((Math.max(P[a+1],P[b+1],P[c+1])-y0)/bs));
+  rg[4]=Math.max(0,Math.floor((Math.min(P[a+2],P[b+2],P[c+2])-z0)/bs));rg[5]=Math.min(gz-1,Math.floor((Math.max(P[a+2],P[b+2],P[c+2])-z0)/bs))};
+ const cells=gx*gy*gz;
+ if(cells>8000000)return projectOntoOriginalSlow(S,P,fi,bs);
+ const gcnt=new Uint32Array(cells+1);
+ for(let f=0;f<fi.length;f+=3){cellRange(f);
+  for(let z=rg[4];z<=rg[5];z++)for(let y=rg[2];y<=rg[3];y++){const row=(z*gy+y)*gx;for(let x=rg[0];x<=rg[1];x++)gcnt[row+x+1]++}}
+ for(let i=0;i<cells;i++)gcnt[i+1]+=gcnt[i];
+ const off=gcnt,items=new Int32Array(off[cells]),cur=Uint32Array.from(off.subarray(0,cells));
+ for(let f=0;f<fi.length;f+=3){cellRange(f);
+  for(let z=rg[4];z<=rg[5];z++)for(let y=rg[2];y<=rg[3];y++){const row=(z*gy+y)*gx;for(let x=rg[0];x<=rg[1];x++)items[cur[row+x]++]=f}}
+ const tri=(f)=>[fi[f]*3,fi[f+1]*3,fi[f+2]*3];
+ const test=(f,qx,qy,qz)=>{const a=fi[f]*3,b=fi[f+1]*3,c=fi[f+2]*3;
+  return closestOnTri(qx,qy,qz,P[a],P[a+1],P[a+2],P[b],P[b+1],P[b+2],P[c],P[c+1],P[c+2])};
+ const N0=Math.min(mr.N[0],S.length/3),E=mr.E[1],near=new Int32Array(N0).fill(-1);
+ const accept=bs*bs*4,moveOk=bs*bs*0.25;
+ for(let i=0;i<N0;i++){
+  const qx=S[i*3],qy=S[i*3+1],qz=S[i*3+2];
+  const cx=Math.min(gx-1,Math.max(0,Math.floor((qx-x0)/bs))),cy=Math.min(gy-1,Math.max(0,Math.floor((qy-y0)/bs))),cz=Math.min(gz-1,Math.max(0,Math.floor((qz-z0)/bs)));
+  let best=Infinity,bf=-1,bx=0,by=0,bz=0;
+  for(let ring=1;ring<=3;ring++){
+   const zl=Math.max(0,cz-ring),zh=Math.min(gz-1,cz+ring),yl=Math.max(0,cy-ring),yh=Math.min(gy-1,cy+ring),xl=Math.max(0,cx-ring),xh=Math.min(gx-1,cx+ring);
+   for(let z=zl;z<=zh;z++)for(let y=yl;y<=yh;y++){const row=(z*gy+y)*gx;
+    for(let x=xl;x<=xh;x++){const s0=off[row+x],s1=off[row+x+1];
+     for(let q=s0;q<s1;q++){const f=items[q];const d2=test(f,qx,qy,qz);
+      if(d2<best){best=d2;bf=f;bx=_cp[0];by=_cp[1];bz=_cp[2]}}}}
+   if(best<=accept)break;
+  }
+  if(bf>=0){near[i]=bf;if(best<=moveOk){S[i*3]=bx;S[i*3+1]=by;S[i*3+2]=bz}}
+ }
+ for(let i=N0;i<S.length/3;i++){
+  const qx=S[i*3],qy=S[i*3+1],qz=S[i*3+2],pa=E.a[i-N0],pb=E.b[i-N0];
+  let best=Infinity,bx=0,by=0,bz=0;
+  for(const f of [near[pa],near[pb]]){
+   if(f<0)continue;const d2=test(f,qx,qy,qz);
+   if(d2<best){best=d2;bx=_cp[0];by=_cp[1];bz=_cp[2]}
+  }
+  if(best<Infinity&&best<=moveOk){S[i*3]=bx;S[i*3+1]=by;S[i*3+2]=bz}
+ }
+ return S.length/3;
+}
+function projectDetailLevel(before,origP,origIdx,hint){
+ const o=curObj,mr={I:[idx.slice()],N:[V],E:[null],D:[null],P0:Float32Array.from(pos),cur:0,A:[]};
+ mrEnsure(mr,1);
+ if(mr.N[1]>MR_VERTS)return false;
+ const S0=mrS(mr,mr.P0,1),S=Float32Array.from(S0);
+ projectOntoOriginal(S,origP,origIdx,hint);
+ const D=new Float32Array(S.length);for(let i=0;i<D.length;i++)D[i]=S[i]-S0[i];
+ mr.D[1]=D;o.mr=mr;mrGo(1,before);
+ return true;
 }
 function reduceDynamic(){
  // The dynamic pass only ever collapses slivers far below the local edge length. Look for one in the
@@ -1488,7 +1679,7 @@ function repairMesh(){if(!curObj||locked(curObj))return;if(layers.length){toast(
   $('diagInfo').textContent=diagText(meshDiagnose())}
 $('bDiag').onclick=()=>{if(!curObj)return;$('diagInfo').textContent=diagText(meshDiagnose())};
 $('bRepair').onclick=()=>repairMesh();
-$('bRetopo').onclick=()=>{drawUV();updMr();openSheet('shRetopo')};$('sVoxRes').oninput=e=>{$('oVoxRes').textContent=e.target.value};$('bVoxRemesh').onclick=()=>boolOp('union',$('bVoxRemesh'),'Voxel remesh','Voxel remesh',{single:true,res:+$('sVoxRes').value});$('sKeep').oninput=e=>{keepPct=+e.target.value;$('oKeep').textContent=keepPct+'%'};$('bSimplify').onclick=()=>{toast('Simplifying...');setTimeout(simplifySelected,40)};$('bUVExport').onclick=()=>download('kk-sculpt-uv.obj',new Blob([uvOBJ()],{type:'text/plain'}));
+$('bRetopo').onclick=()=>{drawUV();updMr();openSheet('shRetopo')};$('sVoxRes').oninput=e=>{$('oVoxRes').textContent=e.target.value};$('bVoxRemesh').onclick=()=>boolOp('union',$('bVoxRemesh'),'Voxel remesh','Voxel remesh',{single:true,res:+$('sVoxRes').value,project:$('cVoxProj').checked});$('sKeep').oninput=e=>{keepPct=+e.target.value;$('oKeep').textContent=keepPct+'%'};$('bSimplify').onclick=()=>{toast('Simplifying...');setTimeout(simplifySelected,40)};$('bUVExport').onclick=()=>download('kk-sculpt-uv.obj',new Blob([uvOBJ()],{type:'text/plain'}));
 
 // ---------- objects UI ----------
 
