@@ -311,10 +311,16 @@ async function boolOp(mode,b,label,done,opts){opts=opts||{};if(unionBusy)return;
  const meshes=source.map(o=>{const m=modelMat(o),p=new Float32Array(o.pos.length);for(let i=0;i<o.V;i++)for(let d=0;d<3;d++){const v=m[d]*o.pos[i*3]+m[4+d]*o.pos[i*3+1]+m[8+d]*o.pos[i*3+2]+m[12+d];p[i*3+d]=v;lo[d]=Math.min(lo[d],v);hi[d]=Math.max(hi[d],v)}return {p,idx:o.idx,c:o.col,g:o.grp,hidden:o.HG,source:source.indexOf(o)}});
  if(!lo.concat(hi).every(isFinite))throw Error('An object has invalid points. Run Check mesh and Repair first');const res=opts.res||+$('uDetail').value,h=Math.max(...hi.map((v,i)=>v-lo[i]))/res;for(let d=0;d<3;d++){lo[d]-=h*2;hi[d]+=h*2}const ns=hi.map((v,i)=>Math.ceil((v-lo[i])/h)+1),[nx,ny,nz]=ns;if(!ns.every(n=>Number.isFinite(n)&&n>2)||nx*ny*nz>3500000)throw Error('Union grid too large. Lower detail');const at=(x,y,z)=>(z*ny+y)*nx+x,occ=new Uint8Array(nx*ny*nz),field=new Float32Array(nx*ny*nz).fill(h*4);
  b.textContent=done+': filling solids...';await new Promise(r=>setTimeout(r,30));
- for(const m of meshes){const isBase=m===meshes[0];occ.fill(0);const rows=Array.from({length:ny*nz},()=>[]),p=m.p;
- for(let f=0;f<m.idx.length;f+=3){const a=m.idx[f]*3,c=m.idx[f+1]*3,d=m.idx[f+2]*3;const ay=(p[a+1]-lo[1])/h,az=(p[a+2]-lo[2])/h,by=(p[c+1]-lo[1])/h,bz=(p[c+2]-lo[2])/h,cy=(p[d+1]-lo[1])/h,cz=(p[d+2]-lo[2])/h;const den=(bz-cz)*(ay-cy)+(cy-by)*(az-cz);if(Math.abs(den)<1e-10)continue;
- for(let z=Math.max(0,Math.ceil(Math.min(az,bz,cz)));z<=Math.min(nz-1,Math.floor(Math.max(az,bz,cz)));z++)for(let y=Math.max(0,Math.ceil(Math.min(ay,by,cy)));y<=Math.min(ny-1,Math.floor(Math.max(ay,by,cy)));y++){const u=((bz-cz)*(y-cy)+(cy-by)*(z-cz))/den,v=((cz-az)*(y-cy)+(ay-cy)*(z-cz))/den,w=1-u-v;if(u>=-1e-7&&v>=-1e-7&&w>=-1e-7)rows[z*ny+y].push((u*p[a]+v*p[c]+w*p[d]-lo[0])/h)}}
- for(let z=0;z<nz;z++)for(let y=0;y<ny;y++){const xs=rows[z*ny+y].sort((a,b)=>a-b),uniq=[];for(const x of xs)if(!uniq.length||Math.abs(x-uniq[uniq.length-1])>1e-5)uniq.push(x);for(let k=0;k+1<uniq.length;k+=2)for(let x=Math.max(0,Math.ceil(uniq[k]));x<=Math.min(nx-1,Math.floor(uniq[k+1]));x++)occ[at(x,y,z)]=1}
+ for(const m of meshes){const isBase=m===meshes[0];occ.fill(0);const rows=Array.from({length:ny*nz},()=>[]),rowsO=Array.from({length:ny*nz},()=>[]),p=m.p;
+ for(let f=0;f<m.idx.length;f+=3){const a=m.idx[f]*3,c=m.idx[f+1]*3,d=m.idx[f+2]*3;
+ const fnx=(p[c+1]-p[a+1])*(p[d+2]-p[a+2])-(p[c+2]-p[a+2])*(p[d+1]-p[a+1]);const ay=(p[a+1]-lo[1])/h,az=(p[a+2]-lo[2])/h,by=(p[c+1]-lo[1])/h,bz=(p[c+2]-lo[2])/h,cy=(p[d+1]-lo[1])/h,cz=(p[d+2]-lo[2])/h;const den=(bz-cz)*(ay-cy)+(cy-by)*(az-cz);if(Math.abs(den)<1e-10)continue;
+ for(let z=Math.max(0,Math.ceil(Math.min(az,bz,cz)));z<=Math.min(nz-1,Math.floor(Math.max(az,bz,cz)));z++)for(let y=Math.max(0,Math.ceil(Math.min(ay,by,cy)));y<=Math.min(ny-1,Math.floor(Math.max(ay,by,cy)));y++){const u=((bz-cz)*(y-cy)+(cy-by)*(z-cz))/den,v=((cz-az)*(y-cy)+(ay-cy)*(z-cz))/den,w=1-u-v;if(u>=-1e-7&&v>=-1e-7&&w>=-1e-7)(fnx<0?rows:rowsO)[z*ny+y].push((u*p[a]+v*p[c]+w*p[d]-lo[0])/h)}}
+ for(let z=0;z<nz;z++)for(let y=0;y<ny;y++){const ri=rows[z*ny+y].sort((a,b)=>a-b),ro=rowsO[z*ny+y].sort((a,b)=>a-b);
+  const uniq=[];for(const x of ri)if(!uniq.length||Math.abs(x-uniq[uniq.length-1])>1e-5)uniq.push(x);
+  for(const x of ro)if(!uniq.length||Math.abs(x-uniq[uniq.length-1])>1e-5)uniq.push(x);
+  uniq.sort((a,b)=>a-b);
+  for(let k=0;k+1<uniq.length;k+=2)for(let x=Math.max(0,Math.ceil(uniq[k]));x<=Math.min(nx-1,Math.floor(uniq[k+1]));x++)occ[at(x,y,z)]=1
+ }
 
  // Exact triangle distance in a narrow band. Signs come from solid scan conversion.
  const dist=new Float32Array(occ.length).fill(h*4);
@@ -365,11 +371,39 @@ async function boolOp(mode,b,label,done,opts){opts=opts||{};if(unionBusy)return;
  const pp=[],ff=[],edges=new Map(),corners=[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]],tets=[[0,5,1,6],[0,1,2,6],[0,2,3,6],[0,3,7,6],[0,7,4,6],[0,4,5,6]];
  for(let z=0;z<nz-1;z++)for(let y=0;y<ny-1;y++)for(let x=0;x<nx-1;x++){
  if(x===0&&(pp.length>540000||ff.length>2400000))throw Error('Union too dense. Lower detail');const ids=corners.map(c=>at(x+c[0],y+c[1],z+c[2]));let cnt=0;for(const i of ids)cnt+=occ[i];if(!cnt||cnt===8)continue;
- const point=(a,b)=>{let i=ids[a],j=ids[b];const k=i<j?i+':'+j:j+':'+i;if(edges.has(k))return edges.get(k);const n=pp.length/3,t=field[i]/(field[i]-field[j]);for(let d=0;d<3;d++)pp.push(lo[d]+([x,y,z][d]+corners[a][d]+(corners[b][d]-corners[a][d])*t)*h);edges.set(k,n);return n};
+ const point=(a,b)=>{let i=ids[a],j=ids[b];const k=i<j?i+':'+j:j+':'+i;if(edges.has(k))return edges.get(k);const n=pp.length/3;let t=field[i]/(field[i]-field[j]);if(!isFinite(t))t=.5;for(let d=0;d<3;d++)pp.push(lo[d]+([x,y,z][d]+corners[a][d]+(corners[b][d]-corners[a][d])*t)*h);edges.set(k,n);return n};
  for(const t of tets){const ins=t.filter(i=>occ[ids[i]]),out=t.filter(i=>!occ[ids[i]]);if(!ins.length||!out.length)continue;const center=ins.reduce((a,i)=>a.map((v,d)=>v+corners[i][d]/ins.length),[0,0,0]);
  const tri=(a,b,c)=>{const A=pp.slice(a*3,a*3+3),B=pp.slice(b*3,b*3+3),C=pp.slice(c*3,c*3+3),u=B.map((v,d)=>v-A[d]),v=C.map((v,d)=>v-A[d]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],toward=center.map((v,d)=>lo[d]+([x,y,z][d]+v)*h-A[d]);if(n.reduce((s,v,d)=>s+v*toward[d],0)>0)ff.push(a,c,b);else ff.push(a,b,c)};
  if(ins.length===1||out.length===1){const a=(ins.length===1?ins:out)[0],rest=ins.length===1?out:ins;tri(...rest.map(b=>point(a,b)))}else{const a=point(ins[0],out[0]),b=point(ins[0],out[1]),c=point(ins[1],out[0]),d=point(ins[1],out[1]);tri(a,b,c);tri(b,d,c)}}}
  if(pp.length/3>180000)throw Error('Union too dense. Lower detail');if(!ff.length)throw Error('No solid surface found. Use closed meshes');
+ // Weld points that landed on the same grid corner, then drop the faces that collapse, so the
+ // marching step never leaves zero-area triangles or holes behind.
+ {const eps=Math.max(h*1e-4,1e-9),inv=1/eps,map=new Map(),wmap=new Int32Array(pp.length/3);
+  let nv=0;
+  for(let i=0;i<pp.length/3;i++){
+   const k=Math.round(pp[i*3]*inv)+','+Math.round(pp[i*3+1]*inv)+','+Math.round(pp[i*3+2]*inv);
+   const e=map.get(k);
+   if(e===undefined){map.set(k,nv);wmap[i]=nv;pp[nv*3]=pp[i*3];pp[nv*3+1]=pp[i*3+1];pp[nv*3+2]=pp[i*3+2];nv++}else wmap[i]=e;
+  }
+  pp.length=nv*3;
+  const keepF=[],used=new Uint8Array(nv);
+  for(let f=0;f<ff.length;f+=3){
+   const a=wmap[ff[f]],b=wmap[ff[f+1]],c=wmap[ff[f+2]];
+   if(a===b||b===c||a===c)continue;
+   const ux=pp[b*3]-pp[a*3],uy=pp[b*3+1]-pp[a*3+1],uz=pp[b*3+2]-pp[a*3+2],vx=pp[c*3]-pp[a*3],vy=pp[c*3+1]-pp[a*3+1],vz=pp[c*3+2]-pp[a*3+2];
+   const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+   if(nx*nx+ny*ny+nz*nz<1e-20)continue;
+   keepF.push(a,b,c);used[a]=used[b]=used[c]=1;
+  }
+  let n2=0;const remap=new Int32Array(nv);
+  for(let i=0;i<nv;i++)remap[i]=used[i]?n2++:-1;
+  if(n2<nv||keepF.length!==ff.length){
+   const np=new Float32Array(n2*3);
+   for(let i=0;i<nv;i++){const r=remap[i];if(r<0)continue;np[r*3]=pp[i*3];np[r*3+1]=pp[i*3+1];np[r*3+2]=pp[i*3+2]}
+   pp.length=0;for(let i=0;i<n2*3;i++)pp.push(np[i]);
+   ff.length=0;for(let i=0;i<keepF.length;i++)ff.push(remap[keepF[i]]);
+  }
+ }
  // Smooth stair stepping, then transfer approximate nearest sampled vertex colors.
  const adj=Array.from({length:pp.length/3},()=>new Set());for(let f=0;f<ff.length;f+=3)for(let k=0;k<3;k++){adj[ff[f+k]].add(ff[f+(k+1)%3]);adj[ff[f+k]].add(ff[f+(k+2)%3])}
  for(let it=0;it<0;it++){const q=pp.slice();for(let i=0;i<adj.length;i++)for(let d=0;d<3;d++){let sum=0;for(const j of adj[i])sum+=q[j*3+d];pp[i*3+d]=q[i*3+d]*.55+sum/adj[i].size*.45}}
