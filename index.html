@@ -79,7 +79,7 @@ input[type=color]{width:44px;height:38px;border:1px solid #2f343e;border-radius:
 <div id="app">
  <div class="bar">
   <button class="btn" id="bMenu" title="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-  <button class="btn" id="bUndo" title="Undo"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button>
+  <span id="undoN" style="font-size:11px;color:#8b95a7;min-width:10px;text-align:center;margin-left:-4px"></span><button class="btn" id="bUndo" title="Undo"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button>
   <button class="btn" id="bRedo" title="Redo"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></svg></button>
   <div class="sp"></div>
   <button class="btn" id="bObj" title="Objects"><svg viewBox="0 0 24 24"><path d="M12 3l8 4v10l-8 4-8-4V7z"/><path d="M4 7l8 4 8-4M12 11v10"/></svg></button>
@@ -512,7 +512,7 @@ function updateNormals(list,n){
 
 // ---------- undo ----------
 let undoS=[],redoS=[],stampArr,slot,strokeId=0,cur=null,dirty=true;
-let histBytes=0,redoBytes=0;const HIST_MAX=64,HIST_BYTES=160*1024*1024;
+let histBytes=0,redoBytes=0;const HIST_MAX=64,HIST_BYTES=96*1024*1024;
 let topoSession=null,dynDabs=0,dynRegions=[],fsBuf=null,vstamp=null,fsGen=0,dynEvery=4,dynCostMs=0;
 function rawStroke(){strokeId++;cur={idx:[],pos:[],col:[],msk:[],rgh:[],mtl:[],nrm:[],layer:activeLayer,obj:curObj}}
 function beginStroke(){if(S.dyn&&['draw','clay','inflate','crease','pinch','scrape','flatten','smooth','layer','alpha'].includes(S.tool)){topoSession=meshSnapshot();dynDabs=0;dynRegions=[]}rawStroke()}
@@ -537,17 +537,19 @@ function endStroke(){
   pushHist(s);scheduleSave();
 }
 function cancelStroke(){if(topoSession){restoreMesh(topoSession);topoSession=null;cur=null;return} if(!cur)return;const s=cur;cur=null;if(!s.idx.length)return;applySet(Int32Array.from(s.idx),Float32Array.from(s.pos),Float32Array.from(s.col),Float32Array.from(s.msk))}
-function undo(){const s=undoS.pop();if(!s)return;histBytes-=estBytes(s);if(s.scene){undoS.length=0;histBytes=0;redoS.length=0;redoBytes=0;redoS.push(s);redoBytes+=estBytes(s);applySceneData(s.before,true);toast('Undo: scene restored');return}if(s.topo){selectObject(s.obj);restoreMesh(s.before);redoS.push(s);redoBytes+=estBytes(s);updUndo();scheduleSave();return}if(s.xf){if(s.obj!==curObj)selectObject(s.obj);Object.assign(s.obj,{R:s.o.R.slice(),s:s.o.s,T:s.o.T.slice(),piv:(s.o.piv||Z3).slice()});pivotInfo();redoS.push(s);redoBytes+=estBytes(s);updUndo();scheduleSave();request();return}
+function undo(){const s=undoS.pop();if(!s)return;histBytes-=estBytes(s);if(s.scene){redoS.length=0;redoBytes=0;redoS.push(s);redoBytes+=estBytes(s);applySceneData(s.before,true);updUndo();scheduleSave();toast('Undo: scene restored');return}if(s.topo){selectObject(s.obj);restoreMesh(s.before);redoS.push(s);redoBytes+=estBytes(s);updUndo();scheduleSave();return}if(s.xf){if(s.obj!==curObj)selectObject(s.obj);Object.assign(s.obj,{R:s.o.R.slice(),s:s.o.s,T:s.o.T.slice(),piv:(s.o.piv||Z3).slice()});pivotInfo();redoS.push(s);redoBytes+=estBytes(s);updUndo();scheduleSave();request();return}
  if(s.xfs){for(const e of s.list)Object.assign(e.obj,{R:e.o.R.slice(),s:e.o.s,T:e.o.T.slice(),piv:(e.o.piv||Z3).slice()});pivotInfo();renderObjects();redoS.push(s);redoBytes+=estBytes(s);updUndo();scheduleSave();request();return}
  if(s.nm){s.obj.name=s.o;renderObjects();syncUI();redoS.push(s);redoBytes+=estBytes(s);updUndo();scheduleSave();return}if(s.mat){selectObject(s.obj);s.obj.material={...s.o};redoS.push(s);redoBytes+=estBytes(s);materialUI();updUndo();scheduleSave();request();return}
   if(s.obj!==curObj)selectObject(s.obj);applySet(s.idx,s.pos,s.col,s.msk,s.layer,s.rgh,s.mtl);redoS.push(s);redoBytes+=estBytes(s);updUndo();scheduleSave();request()}
-function redo(){const s=redoS.pop();if(!s)return;redoBytes-=estBytes(s);if(s.scene){redoS.length=0;redoBytes=0;undoS.length=0;histBytes=0;undoS.push(s);histBytes+=estBytes(s);applySceneData(s.after,true);toast('Redo: scene restored');return}if(s.topo){selectObject(s.obj);restoreMesh(s.after);undoS.push(s);histBytes+=estBytes(s);updUndo();scheduleSave();return}if(s.xf){if(s.obj!==curObj)selectObject(s.obj);Object.assign(s.obj,{R:s.n.R.slice(),s:s.n.s,T:s.n.T.slice(),piv:(s.n.piv||Z3).slice()});pivotInfo();undoS.push(s);histBytes+=estBytes(s);updUndo();scheduleSave();request();return}
+function redo(){const s=redoS.pop();if(!s)return;redoBytes-=estBytes(s);if(s.scene){undoS.length=0;histBytes=0;undoS.push(s);histBytes+=estBytes(s);applySceneData(s.after,true);updUndo();scheduleSave();toast('Redo: scene restored');return}if(s.topo){selectObject(s.obj);restoreMesh(s.after);undoS.push(s);histBytes+=estBytes(s);updUndo();scheduleSave();return}if(s.xf){if(s.obj!==curObj)selectObject(s.obj);Object.assign(s.obj,{R:s.n.R.slice(),s:s.n.s,T:s.n.T.slice(),piv:(s.n.piv||Z3).slice()});pivotInfo();undoS.push(s);histBytes+=estBytes(s);updUndo();scheduleSave();request();return}
  if(s.xfs){for(const e of s.list)Object.assign(e.obj,{R:e.n.R.slice(),s:e.n.s,T:e.n.T.slice(),piv:(e.n.piv||Z3).slice()});pivotInfo();renderObjects();undoS.push(s);histBytes+=estBytes(s);updUndo();scheduleSave();request();return}
  if(s.nm){s.obj.name=s.n;renderObjects();syncUI();undoS.push(s);histBytes+=estBytes(s);updUndo();scheduleSave();return}if(s.mat){selectObject(s.obj);s.obj.material={...s.n};undoS.push(s);histBytes+=estBytes(s);materialUI();updUndo();scheduleSave();request();return}
   if(s.obj!==curObj)selectObject(s.obj);applySet(s.idx,s.npos,s.ncol,s.nmsk,s.layer,s.nrgh,s.nmtl);undoS.push(s);histBytes+=estBytes(s);updUndo();scheduleSave();request()}
-function updUndo(){$('bUndo').disabled=!undoS.length;$('bRedo').disabled=!redoS.length}
+function updUndo(){$('bUndo').disabled=!undoS.length;$('bRedo').disabled=!redoS.length;const n=$('undoN');if(n){n.textContent=undoS.length?String(Math.min(undoS.length,99)):'';n.title=undoS.length+' undo step'+(undoS.length===1?'':'s')+' available'}}
 function estBytes(s){if(s.xf||s.mat||s.nm)return 128;if(s.xfs)return 128*s.list.length;if(s.scene){let n=0;for(const snap of [s.before,s.after]){if(!snap)continue;for(const o of snap.objects||[]){n+=(o.pos.length+o.base.length+o.idx.length+o.col.length+o.msk.length+(o.grp?o.grp.length:0))*8;for(const L of o.layers||[])n+=L.d.length*8;if(o.mr)n+=((o.mr.p0?o.mr.p0.length:0)+(o.mr.d||[]).reduce((a,x)=>a+(x?x.length:0),0))*8}}return n}if(s.topo){let n=0;for(const m of [s.before,s.after]){if(!m)continue;n+=(m.pos.byteLength||m.pos.length*4)+(m.idx.byteLength||m.idx.length*4)+(m.col.byteLength||0)+(m.msk.byteLength||0)+(m.base?m.base.byteLength:0)+(m.grp?m.grp.byteLength:0)+(m.nor?m.nor.byteLength:0)+(m.topo&&m.topo.nbrIdx?(m.topo.nbrIdx.byteLength+m.topo.vfIdx.byteLength+m.topo.nbrOff.byteLength+m.topo.vfOff.byteLength):0);for(const L of m.layers||[])n+=L.d.byteLength||L.d.length*4}return n}let n=(s.idx.byteLength||s.idx.length*4)+(s.pos.byteLength||s.pos.length*4)+(s.col.byteLength||s.col.length*4)+(s.msk.byteLength||s.msk.length*4);if(s.npos)n+=s.npos.byteLength+s.ncol.byteLength+s.nmsk.byteLength;return n}
-function trimHist(){while(undoS.length>1&&(undoS.length>HIST_MAX||histBytes>HIST_BYTES)){histBytes-=estBytes(undoS[0]);undoS.shift()}while(redoS.length>1&&(redoS.length>HIST_MAX||redoBytes>HIST_BYTES)){redoBytes-=estBytes(redoS[0]);redoS.shift()}}
+function trimHist(){while(undoS.length>1&&(undoS.length>HIST_MAX||histBytes>HIST_BYTES)){histBytes-=estBytes(undoS[0]);undoS.shift()}while(redoS.length>1&&(redoS.length>HIST_MAX||redoBytes>HIST_BYTES)){redoBytes-=estBytes(redoS[0]);redoS.shift()}
+ // keep at most 5 full scene snapshots, oldest first to go
+ let sc=0;for(let i=undoS.length-1;i>=0;i--){if(!undoS[i].scene)continue;sc++;if(sc>5){histBytes-=estBytes(undoS[i]);undoS.splice(i,1)}}}
 function pushHist(s){undoS.push(s);histBytes+=estBytes(s);redoS.length=0;redoBytes=0;trimHist();updUndo()}
 function wholeOp(fn){beginStroke();for(let i=0;i<V;i++)backup(i);fn();const all=new Int32Array(V);for(let i=0;i<V;i++)all[i]=i;updateNormals(all,V);endStroke();request()}
 
