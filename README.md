@@ -1,8 +1,41 @@
-# kk-sculpt
+# kk sculpt
 
-Offline 3D sculpting web app (single file, no build step, no dependencies).
+A 3D sculpting app that runs in a browser. One file, no install, no build step, no dependencies,
+no network: the whole app is `index.html`.
 
-- `index.html` is the whole app. Open it in a browser (or serve the folder) to run it.
-- `tests/` has headless Chrome regression tests (`node tests/tNN.mjs`, needs Chrome and a local server on port 8099 serving the folder with `index.html`). They are slow, run one at a time with a fresh Chrome profile.
+**Status: experimental, incomplete.** This repository is the source of the app as it was
+published for phone testing. It works, and it is not finished: some tools are rough and some are
+missing. A newer test build lives in
+[kk-sculpt-demo](https://github.com/karim-kamel-dev/kk-sculpt-demo).
 
-Source only. No APK or build output is stored here. Matches published File generation 42.
+## What it can do
+
+- Sculpting brushes with per-brush size, strength and falloff: clay, smooth, grab, inflate,
+  deflate, blur and others.
+- Dynamic topology, voxel remesh and subdivision to change the working mesh.
+- Masking, symmetry, matcaps, camera bookmarks, undo history, an object list.
+- Export GLB, OBJ, PLY and STL.
+- Touch and mouse input, sized for a phone screen.
+
+## What it cannot do
+
+- No project files: closing the tab loses the session, only the exports survive.
+- No import of an existing mesh, no rigging, no animation, no texture painting.
+- No automated tests in this repository. The regression tests referred to by earlier notes
+  (`tests/tNN.mjs`) are not part of this tree.
+- English only.
+- It is not Blender: it covers part of sculpt mode and nothing else.
+
+## How to run
+
+- In a browser: open `index.html`, or serve the folder with `python3 -m http.server` and open
+  http://localhost:8000/
+- As an Android app: `.github/workflows/build.yml` builds an APK from a source bundle embedded in
+  that workflow. It runs from the Actions tab (manual trigger) and needs the signing secrets
+  `KK_KEYSTORE_B64` and `KK_KS_PASS` to be set in the repository.
+
+There is nothing to install and no build step for the web app.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE).
