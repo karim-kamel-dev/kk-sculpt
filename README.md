@@ -6,7 +6,8 @@ no network: the whole app is `index.html`.
 **Status: experimental, incomplete.** This repository is the source of the app as it was
 published for phone testing. It works, and it is not finished: some tools are rough and some are
 missing. A newer test build lives in
-[kk-sculpt-demo](https://github.com/karim-kamel-dev/kk-sculpt-demo).
+[kk-sculpt-demo](https://github.com/karim-kamel-dev/kk-sculpt-demo), and that is the one to
+use: [live demo](https://karim-kamel-dev.github.io/kk-sculpt-demo/).
 
 ## What it can do
 
